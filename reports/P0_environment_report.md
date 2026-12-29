@@ -135,7 +135,45 @@ ls -lh weights/patternmaker weights/garmentsewer   # 核对 config.json / model.
 | 服务器环境（OS/CUDA/conda/内存/磁盘） | 完全未知 | 到服务器后第一步跑 `scripts/check_environment.py`（期望退出码 0）+ `nvidia-smi`/`nvcc --version` 复检，全部以该原始输出为准，不预填。 |
 | 民族服饰真实样本 | P1 通过后再提供 | 符合任务书顺序：P0/P1 用官方示例与空目录骨架；P2 前再收到 `garment_001` 正/背照片。本阶段不伪造样本。 |
 
-尚待用户补齐后才能续跑 P0 任务 2/3：SSH 主机地址、SSH 用户名、GPU 具体型号（含显存数值）。服务器的 OS/CUDA/内存/磁盘无需人工整理，接入后用脚本自动采集。
+尚待用户补齐后才能续跑 P0 任务 2/3：GPU 具体型号（含显存数值）可由服务器上 `nvidia-smi` 输出自动给出，无需人工整理。SSH 主机地址与用户名已于下方第 7 节记录。
+
+## 7. 2026-12-29 从当前沙箱尝试 SSH（失败原因已定位）
+
+用户提供了连接信息（非凭据）：`ssh -p 27489 root@cpod-1zgv3qwb0tr0.podtcp.compshare.cn`。
+
+实测（2026-12-29 02:37–02:39 UTC，3 次 SSH 尝试 + 原始 socket 复测）：
+
+```text
+DNS: cpod-1zgv3qwb0tr0.podtcp.compshare.cn → 117.50.190.229
+TCP 连接: 成功建立到 117.50.190.229:27489，但服务器从不发送 SSH banner，连接随即被关闭/重置（recv = b""）
+ssh:   kex_exchange_identification: read: Connection reset by peer / Connection closed by remote host（退出码 255）
+```
+
+对照实验（同一沙箱、同一方法测已知提供 SSH 服务的 github.com:22）：
+
+```text
+github.com:22  → 同样 TCP 后无 banner、ssh 同样在 kex_exchange_identification 被 reset（退出码 255）
+github.com:443 → 连接正常（HTTPS 白名单内）
+```
+
+**结论：失败原因是当前沙箱的出站网络白名单（仅允许 github.com / PyPI / npm 等指定主机）拦截了 SSH 流量，而不是服务器宕机或地址错误。** 因此无法从本沙箱直连该服务器执行命令，也不应据此判定服务器状态（本机侧状态为未知）。请不要为此在对话中发送密码或私钥——即使发送，沙箱出站限制也不会放行 SSH。
+
+回退方案（请用户在本机终端用你自己的密码/密钥登录服务器后执行，把输出贴回对话或作为文件附件发回）：
+
+```bash
+ssh -p 27489 root@cpod-1zgv3qwb0tr0.podtcp.compshare.cn   # 凭据只在你自己的终端输入
+
+# 在服务器上执行（一次性命令，约 10 秒；不需要先装任何东西）：
+nvidia-smi; echo ---; nvcc --version; echo ---; gcc --version; echo ---
+python3 --version; free -h; df -h .; nproc; echo ---
+git clone -b arena/303ae47a-clothing-sim https://github.com/lisonghua/clothing-sim.git \
+  && cd clothing-sim && python3 scripts/check_environment.py; echo "EXIT:$?"
+
+# 然后把这一条命令的输出贴回（在 clothing-sim 目录内）：
+cat reports/P0_environment_report.json
+```
+
+收到服务器原始输出后，我会：(1) 把服务器实测值回填本报告（任务 1 的服务器版）；(2) 若无阻断项，给出并请你逐条执行第 5 节的官方安装命令、把每步日志贴回（或按步指导）；(3) P0 任务 3 导入检查通过后再汇报并等待确认进入 P1。在此之前不进入 P1、不在当前沙箱装模型。
 
 ---
 
