@@ -1,0 +1,50 @@
+# SwiftTailor POC configuration (P0 baseline -- versions pinned to official INSTALL.md)
+# Official repo: https://github.com/Qualcomm-AI-research/garment-gen (INSTALL.md, main branch, checked 2026-12-29)
+project: clothing-sim
+phase: P0
+
+swift_tailor:
+  repo_url: https://github.com/Qualcomm-AI-research/garment-gen.git
+  # Clone as an independent dependency outside this repo's source tree; do not vendor-copy.
+  clone_dir: external/garment-gen
+  python: "3.10"
+  conda_env: swifttailor
+  torch: "2.6.0+cu124"
+  torchvision: "0.21.0+cu124"
+  torchaudio: "2.6.0+cu124"
+  torch_index_url: https://download.pytorch.org/whl/cu124
+  # Optional per INSTALL.md: FORC_CUDA pytorch3d (benchmarking only, --no-build-isolation, torch first)
+  pytorch3d_git: "git+https://github.com/facebookresearch/pytorch3d.git@stable"
+  pytorch3d_optional: true
+  flash_attention_optional: true   # fallback: standard attention
+  nvidia_warp_optional: true       # only needed for GarmentCode cloth simulation, not image->mesh inference
+  garmentcode_repo: https://github.com/maria-korosteleva/GarmentCode.git
+  weights_download: "bash scripts/download_weights.sh"
+  weights_layout:
+    patternmaker: [config.json, model.safetensors]
+    garmentsewer: [dpt.pt]
+
+# Verified import checks from INSTALL.md steps 4-5
+import_checks:
+  garmentsewer: "from swifttailor.garmentsewer.dpt import DPTGIM"
+  patternmaker: "from swifttailor.patternmaker.st_model import SwiftTailorForCausalLM"
+  pygarment_properties: "from pygarment.data_config import Properties"
+  pygarment_boxmesh: "from pygarment.meshgen.boxmeshgen import BoxMesh"
+  torch_cuda: 'python -c "import torch; print(torch.__version__); print(torch.cuda.is_available()); print(torch.cuda.get_device_name(0))"'
+
+# Official prerequisites (INSTALL.md): Ubuntu 20.04+ tested, NVIDIA GPU (tested H100/A100),
+# CUDA Toolkit 11.5+ system-wide (nvcc in PATH), GCC 7.2+, conda, git.
+server_requirements:
+  gpu: "NVIDIA with CUDA support; official tested on H100 / A100 (24GB suitability UNKNOWN until tested)"
+  cuda_toolkit: ">=11.5 system-wide, nvcc in PATH (12.4 recommended to match torch cu124)"
+  gcc: ">=7.2"
+  python: "3.10 via conda env swifttailor"
+  ram_gb_min_recommended: 32
+  disk_free_gb_min_recommended: 100
+
+paths:
+  sample_garments: assets/sample_garments
+  processed: assets/processed
+  reports: reports
+  outputs_e2e_patternmaker: output/e2e/patternmaker
+  outputs_e2e_mesh: output/e2e/mesh
